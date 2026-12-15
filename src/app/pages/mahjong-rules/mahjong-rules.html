@@ -1,0 +1,104 @@
+<div class="page-wrapper">
+  <header class="page-header">
+    <h1 class="page-title">麻将番数收费计算</h1>
+    <a routerLink="/" class="back-link">← 返回</a>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-header"><h2>胡牌番数</h2></div>
+      <table>
+        <thead><tr><th>项目</th><th>番数</th></tr></thead>
+        <tbody>
+          @for (row of huPai; track row.key) {
+            <tr (click)="show(row.key)">
+              <td class="name-cell">{{ row.name }}<span class="row-arrow">›</span></td>
+              <td>{{ row.value }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2>而外收费</h2></div>
+      <table>
+        <thead><tr><th>项目</th><th>收费</th></tr></thead>
+        <tbody>
+          @for (row of extraFees; track row.key) {
+            <tr (click)="show(row.key)">
+              <td class="name-cell">{{ row.name }}<span class="row-arrow">›</span></td>
+              <td>{{ row.value }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2>可叠加番数</h2></div>
+      <table>
+        <thead><tr><th>项目</th><th>番数</th></tr></thead>
+        <tbody>
+          @for (row of stackable; track row.key) {
+            <tr (click)="show(row.key)">
+              <td class="name-cell">{{ row.name }}<span class="row-arrow">›</span></td>
+              <td>{{ row.value }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (active(); as d) {
+  <div class="modal-overlay open" (click)="close()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ d.title }}</h3>
+        <button class="modal-close" (click)="close()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="score-badge" [class]="d.badge">💰 {{ d.score }}</div>
+        <div class="modal-rule">{{ d.rule }}</div>
+        @if (d.tiles) {
+          <div class="diagram-label">牌 型 示 例</div>
+          <div class="tile-groups">
+            @for (item of d.tiles; track $index) {
+              @if (isGroup(item)) {
+                <div class="tile-group">
+                  <div class="tile-row">
+                    @for (t of item.tiles; track $index) {
+                      @switch (t.kind) {
+                        @case ('image') {
+                          <div class="tile" [class.winning]="t.winning">
+                            <img [src]="'assets/tiles/' + t.asset + '.png'" [alt]="t.asset" loading="lazy" />
+                          </div>
+                        }
+                        @case ('hidden') {
+                          <div class="tile hidden"></div>
+                        }
+                        @case ('text') {
+                          <div class="tile text-tile" [class.winning]="t.winning"><span>{{ t.char }}</span></div>
+                        }
+                      }
+                    }
+                  </div>
+                  @if (item.label) {
+                    <div class="tile-group-label">{{ item.label }}</div>
+                  }
+                </div>
+              } @else {
+                <div class="plus-sep">+</div>
+              }
+            }
+          </div>
+        }
+        @if (d.note) {
+          <div class="modal-note">{{ d.note }}</div>
+        }
+      </div>
+    </div>
+  </div>
+}

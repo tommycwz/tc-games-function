@@ -1,0 +1,11 @@
+<div class="card">
+  <h1>🎮 Games Tools</h1>
+  @for (item of items; track item.path) {
+    <a [routerLink]="item.path" class="menu-item">
+      <span class="icon">{{ item.icon }}</span>
+      <div class="text-group">
+        <span class="title">{{ item.title }}</span>
+      </div>
+    </a>
+  }
+</div>

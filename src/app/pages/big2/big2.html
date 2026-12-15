@@ -1,0 +1,364 @@
+<div class="suit-row">♠ ♥ ♦ ♣ ♠ ♥ ♦ ♣ ♠ ♥ ♦ ♣ ♠ ♥ ♦ ♣</div>
+
+<header>
+  <h1>
+    Big Two Ledger
+    <span class="small">round settlement tracker</span>
+  </h1>
+  <div style="display:flex; gap:10px;">
+    <a routerLink="/" class="icon-btn" title="Dashboard" aria-label="Dashboard">⌂</a>
+    <button class="icon-btn" title="Reset Transactions" aria-label="Reset Transactions" (click)="resetTransactions()">↺</button>
+    <button class="icon-btn" title="Transaction Log" aria-label="Transaction Log" (click)="openLog()">☰</button>
+    <button class="icon-btn" title="Settings" aria-label="Settings" (click)="openSettings()">⚙</button>
+  </div>
+</header>
+
+<main>
+  @if (storageWarning()) {
+    <div class="warning-banner">
+      This browser isn't letting the ledger save. Everything still works, but the data will be lost if you close or reload the page.
+    </div>
+  }
+
+  <div class="players">
+    @for (p of players(); track $index) {
+      <div class="player-card">
+        <div class="player-name">{{ p.name }}</div>
+        <div class="player-amount" [class.pos]="p.bal >= 0" [class.neg]="p.bal < 0">{{ money(p.bal) }}</div>
+      </div>
+    }
+  </div>
+
+  <div class="action-row">
+    <button class="big-btn win" (click)="openWinModal()">Settle a Win</button>
+    <button class="big-btn bonus" (click)="openBonusModal()">Award a Bonus</button>
+    <button class="big-btn settle" (click)="openSettle()">Settle Up — who pays whom</button>
+  </div>
+
+  <div class="history-row">
+    <button class="hist-btn" [disabled]="!canUndo()" (click)="undo()">↶ Undo</button>
+    <button class="hist-btn" [disabled]="!canRedo()" (click)="redo()">
+      ↷ Redo{{ redoCount() > 1 ? ' (' + redoCount() + ')' : '' }}
+    </button>
+  </div>
+  <p class="history-status">{{ historyStatus() }}</p>
+</main>
+
+<!-- Transaction log modal -->
+@if (logOpen()) {
+  <div class="overlay show" (click)="logOpen.set(false)">
+    <div class="modal" style="max-width:560px;" (click)="$event.stopPropagation()">
+      <h2>Transaction Log</h2>
+      <div class="filter-row">
+        @for (f of logFilters; track f.key) {
+          <button class="filter-btn" [class.selected]="logFilter() === f.key" (click)="setLogFilter(f.key)">
+            {{ f.label }}
+          </button>
+        }
+      </div>
+      <div style="max-height:62vh; overflow-y:auto; padding-right:4px;">
+        @if (logCards().length === 0) {
+          <div class="log-empty">
+            {{ state().ledger.length === 0 ? 'No transactions yet. Settle a round to begin.' : 'Nothing of this type yet.' }}
+          </div>
+        }
+        @for (card of logCards(); track card.key) {
+          <div class="log-card" [class]="'kind-' + card.kind">
+            <div class="log-top">
+              <span class="log-badge">{{ card.badge }}</span>
+              <span class="log-time">{{ card.time }}</span>
+            </div>
+            <div class="log-title">
+              @if (card.winnerName) {
+                <strong>{{ card.winnerName }}</strong> {{ card.titleSuffix }}
+              } @else {
+                {{ card.titleSuffix }}
+              }
+            </div>
+            @if (card.settleLines.length) {
+              <div class="settle-lines">
+                @for (line of card.settleLines; track $index) {
+                  <div class="bd-line"><span>{{ line.from }} → {{ line.to }}</span><span>{{ line.amount }}</span></div>
+                }
+              </div>
+            }
+            @if (card.kind !== 'settle') {
+              <div class="net-row">
+                @for (chip of card.chips; track $index) {
+                  <div class="net-chip" [class.hl]="$index === card.highlight">
+                    <div class="n">{{ chip.name }}</div>
+                    <div class="v" [class]="chip.cls">{{ chip.value }}</div>
+                  </div>
+                }
+              </div>
+            }
+            @if (card.hasBreakdown || card.cardsSummary) {
+              <details>
+                <summary>Details</summary>
+                <div class="bd">
+                  @if (card.cardsSummary) {
+                    <div class="bd-cards">♠ {{ card.cardsSummary }}</div>
+                  }
+                  @for (line of card.arrowLines; track $index) {
+                    <div class="bd-line"><span>{{ line.from }} → {{ line.to }}</span><span>{{ line.amount }}</span></div>
+                  }
+                  @if (card.pairLines.length) {
+                    <div class="bd-sep"></div>
+                    @for (line of card.pairLines; track $index) {
+                      <div class="bd-line"><span>{{ line.from }} → {{ line.to }}</span><span>{{ line.amount }}</span></div>
+                    }
+                  }
+                  @if (card.fallbackText) {
+                    <div class="bd-text">{{ card.fallbackText }}</div>
+                  }
+                </div>
+              </details>
+            }
+          </div>
+        }
+      </div>
+      <div class="modal-actions">
+        <button class="primary" (click)="logOpen.set(false)">Close</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Settings modal -->
+@if (settingsOpen() && settingsDraft(); as s) {
+  <div class="overlay show" (click)="settingsOpen.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h2>Settings</h2>
+      <div>
+        @for (name of s.names; track $index) {
+          <div class="field">
+            <label>Player {{ $index + 1 }} name</label>
+            <input
+              type="text"
+              [ngModel]="name"
+              (ngModelChange)="updateDraftName($index, $event)"
+              [placeholder]="'Player ' + ($index + 1)"
+            />
+          </div>
+        }
+      </div>
+      <hr class="sep" />
+      <div class="field">
+        <label>Flat amount each loser pays the winner</label>
+        <input type="number" step="0.01" min="0" [(ngModel)]="s.winAmount" />
+      </div>
+      <div class="field">
+        <label>Amount per card left</label>
+        <input type="number" step="0.01" min="0" [(ngModel)]="s.perCard" />
+      </div>
+      <div class="field">
+        <label>Cards for double (≥)</label>
+        <input type="number" step="1" min="1" max="13" [(ngModel)]="s.doubleThreshold" />
+      </div>
+      <div class="field">
+        <label>Cards for triple (≥)</label>
+        <input type="number" step="1" min="1" max="14" [(ngModel)]="s.tripleThreshold" />
+      </div>
+      <div class="field">
+        <label class="toggle"><input type="checkbox" [(ngModel)]="s.loserSettle" /> Losers settle among themselves</label>
+        <p class="hint" style="margin-top:6px;">
+          After paying the winner, each pair of losers settles up: the player with more cards pays the difference in cards × per-card amount × their own multiplier. Example: 9 cards (×2) vs 3 cards → 6 × amount × 2.
+        </p>
+      </div>
+      <hr class="sep" />
+      <div class="field">
+        <label>Royal Flush bonus amount</label>
+        <input type="number" step="0.01" min="0" [(ngModel)]="s.royalBonus" />
+      </div>
+      <div class="field">
+        <label>Four of a Kind bonus amount</label>
+        <input type="number" step="0.01" min="0" [(ngModel)]="s.fourBonus" />
+      </div>
+      <hr class="sep" />
+      <div class="field">
+        <button class="recalc-btn" (click)="recalc()">Recalculate rounds with these settings</button>
+        <p class="hint" style="margin-top:6px;">
+          Re-works every round since the last Settle Up from its card counts. Use it after changing the rules mid-session.
+        </p>
+      </div>
+      <p class="form-error">{{ settingsError() }}</p>
+      <div class="modal-actions">
+        <button class="danger" (click)="resetAll()">Clear All Data</button>
+        <button class="primary" (click)="saveSettings()">Save</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Win modal -->
+@if (winOpen()) {
+  <div class="overlay show" (click)="winOpen.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h2>Settle a Win</h2>
+      <p class="hint">Tap the player who won this round.</p>
+      <div class="choice-grid">
+        @for (name of state().settings.names; track $index) {
+          <button class="choice-btn" [class.selected]="winWinnerIndex() === $index" (click)="selectWinner($index)">
+            {{ name }}
+          </button>
+        }
+      </div>
+      @if (winWinnerIndex() !== null) {
+        <div>
+          @for (name of state().settings.names; track $index) {
+            @if ($index !== winWinnerIndex()) {
+              <div class="row-input">
+                <label>{{ name }}'s remaining cards</label>
+                <input
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  max="13"
+                  step="1"
+                  [ngModel]="winCards()[$index] || 0"
+                  (ngModelChange)="updateWinCards($index, $event)"
+                />
+              </div>
+            }
+          }
+          <p class="hint" style="margin-top:12px;">
+            <span class="winner-badge">Winner: {{ state().settings.names[winWinnerIndex()!] }}</span>
+            &nbsp; has 0 cards.
+          </p>
+        </div>
+        @if (winComputed(); as r) {
+          <div class="summary-box">
+            <div class="sum-head">Pay the winner</div>
+            @for (l of r.losers; track l.index) {
+              <div class="sum-line">
+                <span
+                  >{{ state().settings.names[l.index] }} → {{ state().settings.names[winWinnerIndex()!] }}
+                  <span class="muted">{{ l.cards }} card{{ l.cards === 1 ? '' : 's' }}{{ l.mult > 1 ? ' ×' + l.mult : '' }}</span></span
+                >
+                <span>{{ money(l.toWinner) }}</span>
+              </div>
+            }
+            @if (state().settings.loserSettle) {
+              <div class="sum-head">Between losers</div>
+              @if (r.pairs.length === 0) {
+                <div class="sum-line muted">No payments — penalties are equal</div>
+              }
+              @for (p of r.pairs; track $index) {
+                <div class="sum-line">
+                  <span>{{ state().settings.names[p.from] }} → {{ state().settings.names[p.to] }}</span>
+                  <span>{{ money(p.amount) }}</span>
+                </div>
+              }
+            }
+            <div class="sum-head">Net this round</div>
+            @for (name of state().settings.names; track $index) {
+              <div class="sum-line">
+                <span>{{ name }}</span>
+                <span [class.pos]="r.changes[$index] >= 0" [class.neg]="r.changes[$index] < 0">
+                  {{ signedMoney(r.changes[$index]) }}
+                </span>
+              </div>
+            }
+          </div>
+        }
+      }
+      <p class="form-error">{{ winError() }}</p>
+      <div class="modal-actions">
+        <button (click)="winOpen.set(false)">Cancel</button>
+        <button class="primary" (click)="confirmWin()">Confirm</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Bonus modal -->
+@if (bonusOpen()) {
+  <div class="overlay show" (click)="bonusOpen.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h2>Award a Bonus</h2>
+      <p class="hint">Tap the player who earned the bonus.</p>
+      <div class="choice-grid">
+        @for (name of state().settings.names; track $index) {
+          <button class="choice-btn" [class.selected]="bonusPlayerIndex() === $index" (click)="selectBonusPlayer($index)">
+            {{ name }}
+          </button>
+        }
+      </div>
+      <hr class="sep" />
+      <p class="hint" style="margin-top:-4px;">Bonus type</p>
+      <div class="choice-grid">
+        @for (t of bonusTypes; track t.key) {
+          <button
+            class="choice-btn"
+            [class.wide]="t.key === 'four2'"
+            [class.selected]="bonusType() === t.key"
+            (click)="selectBonusType(t.key)"
+          >
+            {{ t.label }}
+          </button>
+        }
+      </div>
+      @if (bonusComputed(); as b) {
+        <div class="summary-box">
+          @if (b.instantWin) {
+            {{ b.name }} wins the round with <strong>Four 2s</strong>.<br />
+            Each other player pays 13 × {{ money(state().settings.perCard) }} × 3 = {{ money(b.amount) }} →
+            {{ b.name }} receives {{ money(b.total) }}.
+          } @else {
+            {{ b.name }} earns a <strong>{{ b.label }}</strong> bonus.<br />
+            Each other player pays {{ money(b.amount) }} → receives {{ money(b.total) }} total.
+          }
+        </div>
+      }
+      <p class="form-error">{{ bonusError() }}</p>
+      <div class="modal-actions">
+        <button (click)="bonusOpen.set(false)">Cancel</button>
+        <button class="primary" (click)="confirmBonus()">Confirm</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Settle up modal -->
+@if (settleOpen()) {
+  <div class="overlay show" (click)="settleOpen.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h2>Settle Up</h2>
+      <p class="hint" style="margin-top:-8px;">The fewest payments that bring everyone back to $0.</p>
+      <div>
+        @if (settleTransfers().length === 0) {
+          <div class="settled-msg">Everyone is at $0 — nothing to pay.</div>
+        }
+        @for (t of settleTransfers(); track $index) {
+          <div class="transfer">
+            <span
+              ><strong>{{ state().settings.names[t.from] }}</strong
+              ><span class="arrow">pays</span><strong>{{ state().settings.names[t.to] }}</strong></span
+            >
+            <span class="amt">{{ money(t.amount) }}</span>
+          </div>
+        }
+      </div>
+      <div class="modal-actions">
+        <button (click)="settleOpen.set(false)">Close</button>
+        @if (settleTransfers().length > 0) {
+          <button class="primary" (click)="markSettled()">Mark as Settled</button>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Confirm modal -->
+@if (confirmOpen()) {
+  <div class="overlay show" (click)="closeConfirm()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h2>Are you sure?</h2>
+      <p class="hint">{{ confirmMessage() }}</p>
+      <div class="modal-actions">
+        <button (click)="closeConfirm()">Cancel</button>
+        <button class="danger" (click)="confirmOk()">{{ confirmOkLabel() }}</button>
+      </div>
+    </div>
+  </div>
+}

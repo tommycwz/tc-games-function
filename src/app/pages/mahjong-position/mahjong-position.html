@@ -1,0 +1,36 @@
+<h1>麻將風位</h1>
+
+<div id="roundWind">場風：<span>{{ roundWindText() }}</span></div>
+
+<div class="table">
+  @for (seat of seats(); track seat.pos) {
+    <div class="seat" [class]="seat.pos" [class.dealer]="seat.isDealer">
+      <div class="wind">{{ seat.wind }}</div>
+      <div
+        class="name"
+        contenteditable="true"
+        spellcheck="false"
+        (keydown)="onNameKeydown($event, nameEl)"
+        (blur)="renameSeat(seat.pos, nameEl)"
+        #nameEl
+      >{{ seat.name }}</div>
+    </div>
+  }
+</div>
+
+<div class="controls">
+  <button (click)="nextRound()">下一局</button>
+
+  <div class="starter-box">
+    <label for="starterSelect">起始莊家：</label>
+    <select id="starterSelect" [(ngModel)]="starterSeat">
+      @for (pos of seatOptions; track pos) {
+        <option [value]="pos">{{ names()[pos] }}</option>
+      }
+    </select>
+    <button (click)="setStarter()">設定</button>
+  </div>
+</div>
+
+<a routerLink="/mahjong-rules" id="showRules" class="secondary">遊戲規則</a>
+<a routerLink="/" class="back-link">← DASHBOARD</a>

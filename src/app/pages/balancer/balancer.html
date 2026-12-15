@@ -1,0 +1,145 @@
+<div class="wrapper">
+  <nav><a routerLink="/" class="back-link">← Dashboard</a></nav>
+
+  <div class="header">
+    <div class="header-eyebrow">⚖ Score Tool</div>
+    <h1>Balance <em>Calculator</em></h1>
+    <p class="header-sub">Distribute scores fairly across all players</p>
+  </div>
+
+  <!-- Config strip -->
+  <div class="config-card">
+    <div class="config-item">
+      <span class="config-label">Raw Baseline</span>
+      <input
+        type="number"
+        class="config-value"
+        [ngModel]="baseline()"
+        (ngModelChange)="onBaselineChange($event)"
+        min="0.01"
+        step="any"
+        inputmode="decimal"
+      />
+    </div>
+    <div class="config-item">
+      <span class="config-label">Target / Player</span>
+      <input
+        type="number"
+        class="config-value"
+        [ngModel]="target()"
+        (ngModelChange)="target.set($event)"
+        min="0.01"
+        step="any"
+        inputmode="decimal"
+      />
+    </div>
+    <div class="config-item">
+      <span class="config-label">Players</span>
+      <span class="config-value">{{ players().length }}</span>
+    </div>
+    <div class="config-item">
+      <span class="config-label">Expected Total</span>
+      <span class="config-value">{{ expectedTotal().toFixed(2) }}</span>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-card">
+    <div class="table-head">
+      <div class="th">Player</div>
+      <div class="th">Raw</div>
+      <div class="th">Converted</div>
+      <div class="th">Difference</div>
+      <div class="th"></div>
+    </div>
+
+    <div id="playerRows">
+      @for (row of rows(); track row.index) {
+        <div class="player-row">
+          <!-- DESKTOP cells -->
+          <div class="player-name-cell">
+            <span class="player-dot" [class]="row.dotClass"></span>
+            <input
+              class="player-name"
+              [ngModel]="row.name"
+              (ngModelChange)="rename(row.index, $event)"
+            />
+          </div>
+          <div class="cell-right">
+            <input
+              type="number"
+              class="raw-input"
+              [ngModel]="row.raw"
+              (ngModelChange)="updateRaw(row.index, $event)"
+              step="any"
+              min="0"
+              inputmode="decimal"
+            />
+          </div>
+          <div class="conv-cell">{{ row.conv.toFixed(2) }}</div>
+          <div class="diff-cell">
+            <span class="diff-pill" [class]="row.diffClass">{{ row.diffSign }} {{ row.diffLabel }}</span>
+          </div>
+          <div class="remove-cell">
+            <button class="btn-remove" (click)="removePlayer(row.index)" title="Remove">✕</button>
+          </div>
+
+          <!-- MOBILE card -->
+          <div class="player-card-inner">
+            <div class="player-row-top">
+              <div class="player-name-cell" style="flex:1;min-width:0;margin-right:10px;">
+                <span class="player-dot" [class]="row.dotClass"></span>
+                <input
+                  class="player-name"
+                  [ngModel]="row.name"
+                  (ngModelChange)="rename(row.index, $event)"
+                />
+              </div>
+              <button class="btn-remove" (click)="removePlayer(row.index)" title="Remove">✕</button>
+            </div>
+            <div class="player-row-stats">
+              <div class="stat-block">
+                <span class="stat-label">Raw</span>
+                <input
+                  type="number"
+                  class="raw-input-mobile"
+                  [ngModel]="row.raw"
+                  (ngModelChange)="updateRaw(row.index, $event)"
+                  step="any"
+                  min="0"
+                  inputmode="decimal"
+                />
+              </div>
+              <div class="stat-block">
+                <span class="stat-label">Converted</span>
+                <span class="stat-value">{{ row.conv.toFixed(2) }}</span>
+              </div>
+              <div class="stat-block">
+                <span class="stat-label">Difference</span>
+                <div>
+                  <span class="diff-pill" [class]="row.diffClass">{{ row.diffSign }} {{ row.diffLabel }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="add-player-row">
+      <button class="btn-add" (click)="addPlayer()">+ Add Player</button>
+    </div>
+
+    <div class="total-row">
+      <div class="total-label">Total</div>
+      <div class="total-num">{{ totalRaw() }}</div>
+      <div class="total-num">{{ totalConv().toFixed(2) }}</div>
+      <div class="total-num">{{ totalDiff() >= 0 ? '+' : '' }}{{ totalDiff().toFixed(2) }}</div>
+      <div></div>
+    </div>
+  </div>
+
+  <div class="status-box" [class]="'status-' + status().kind">{{ status().text }}</div>
+
+  <div class="footnote">tap name to rename · + add player · ✕ remove</div>
+</div>

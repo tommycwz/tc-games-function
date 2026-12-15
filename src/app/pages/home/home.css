@@ -1,0 +1,62 @@
+:host {
+  --primary: #2563eb;
+  --bg: #f8fafc;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  width: 100%;
+  background: var(--bg);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  padding: 20px;
+}
+
+.card {
+  background: white;
+  padding: 2rem;
+  border-radius: 20px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+  width: 100%;
+  max-width: 400px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+h1 {
+  color: var(--primary);
+  font-size: clamp(1.4rem, 6vw, 1.8rem);
+  margin-bottom: 30px;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 20px;
+  margin-bottom: 15px;
+  text-decoration: none;
+  border-radius: 12px;
+  transition: 0.2s;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+}
+
+.menu-item:active {
+  transform: scale(0.98);
+}
+
+.icon {
+  font-size: 2rem;
+}
+
+.text-group {
+  text-align: left;
+}
+
+.title {
+  display: block;
+  font-weight: bold;
+  color: #1e40af;
+}

@@ -1,0 +1,191 @@
+@if (activeCard() >= 0) {
+  <div class="sheet-backdrop open" (click)="closeSheet()"></div>
+
+  <div class="bottom-sheet open">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-title">第{{ labels[activeCard()] }}张牌</div>
+      <div
+        class="sheet-card-preview"
+        [class.red]="cards()[activeCard()].value && isRed(cards()[activeCard()].suit)"
+      >
+        @if (cards()[activeCard()].value) {
+          {{ cards()[activeCard()].value }}<span style="font-size:0.82rem;">{{ cards()[activeCard()].suit }}</span>
+          @if (isSwing(cards()[activeCard()].value!)) {
+            <div class="preview-swap">{{ cards()[activeCard()].value === '3' ? '或6' : '或3' }}</div>
+          }
+        } @else {
+          ?
+        }
+      </div>
+    </div>
+    <div class="sheet-body">
+      <div class="sheet-section-label">点数</div>
+      <div class="value-grid">
+        @for (v of values; track v) {
+          <button
+            class="value-btn"
+            [class.face]="isFace(v)"
+            [class.swing]="isSwing(v)"
+            [class.active]="cards()[activeCard()].value === v"
+            (click)="setValue(v)"
+          >
+            {{ v }}
+            @if (isSwing(v)) {
+              <span class="val-sub">{{ v === '3' ? '或6' : '或3' }}</span>
+            }
+          </button>
+        }
+      </div>
+      <div class="sheet-section-label">花色</div>
+      <div class="suit-grid">
+        @for (s of suits; track s) {
+          <button
+            class="suit-btn"
+            [class.red-suit-btn]="isRed(s)"
+            [class.active]="cards()[activeCard()].suit === s"
+            (click)="setSuit(s)"
+          >
+            <span style="font-size:1.45rem;">{{ s }}</span>
+            <span class="suit-name">{{ suitNames[s] }}</span>
+          </button>
+        }
+      </div>
+      <button class="sheet-done-btn" (click)="closeSheet()">确定 ✓</button>
+    </div>
+  </div>
+}
+
+<div class="container">
+  <nav><a routerLink="/" class="back-link">← DASHBOARD</a></nav>
+
+  <header>
+    <div class="title-zh">斗牛</div>
+    <div class="title-sub">Malaysian Gnau · Ngau Calculator</div>
+    <div class="divider"></div>
+  </header>
+
+  <div class="rules-note">
+    <strong>🇲🇾 马来西亚规则：</strong>
+    <strong>3</strong> 和 <strong>6</strong> 可以互换（3可算6，6可算3）·
+    <strong>三条</strong>（三张相同点数）也可做护照 ·
+    <strong>五公</strong>（5张花牌）最大 · <strong>牛通库</strong>（黑桃A + 花牌）次之
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">点击牌面选择手牌 · Click to pick cards</div>
+    <div class="cards-row">
+      @for (card of cards(); track $index) {
+        <div class="card-slot">
+          <div class="card-label">第{{ labels[$index] }}张</div>
+          <div
+            class="card-visual"
+            [class.suit-red]="card.value && isRed(card.suit)"
+            [class.highlight-group]="highlightedIndices().has($index)"
+            [class.shake]="shaking().has($index)"
+            (click)="openSheet($index)"
+          >
+            @if (card.value) {
+              <div class="card-corner">{{ card.value }}</div>
+              <div class="card-value-display">{{ card.value }}</div>
+              <div class="card-suit-display">{{ card.suit }}</div>
+              @if (isSwing(card.value)) {
+                <div class="swap-badge">{{ card.value === '3' ? '或6' : '或3' }}</div>
+              }
+            } @else {
+              <div class="card-placeholder">?</div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" (click)="calculate()">计算结果</button>
+      <button class="btn btn-secondary" (click)="resetCards()">重置</button>
+    </div>
+  </div>
+
+  @if (displayResult(); as result) {
+    <div class="result-panel show" id="resultPanel">
+      <div class="result-type-badge" [class]="badge()?.cls">{{ badge()?.text }}</div>
+      <div class="result-name">{{ result.name }}</div>
+      <div class="result-en">{{ result.nameEn }}</div>
+      <div class="result-mult">
+        <div class="mult-chip" [class]="multClass()">
+          <span>倍数</span><strong>×{{ result.multiplier }}</strong>
+        </div>
+      </div>
+      <div class="result-breakdown">
+        @for (sec of breakdown(); track $index) {
+          <div class="breakdown-section">
+            <div class="section-label">{{ sec.label }}</div>
+            <div class="breakdown-group">
+              @for (item of sec.items; track $index) {
+                @switch (item.kind) {
+                  @case ('card') {
+                    <div class="mini-card" [class.gold-group]="item.gold" [class.red-suit]="isRed(item.card.suit)">
+                      {{ item.card.value }}<span class="mini-suit">{{ item.card.suit }}</span>
+                      @if (item.swapped && item.usedPt) {
+                        <div class="mini-badge">={{ item.usedPt }}</div>
+                      }
+                    </div>
+                  }
+                  @case ('plus') {
+                    <span class="plus-sign">+</span>
+                  }
+                  @case ('equals') {
+                    <span class="equals-sign">=</span>
+                  }
+                  @case ('score') {
+                    <div class="score-val">{{ item.text }}</div>
+                  }
+                }
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="ref-panel">
+    <button class="ref-toggle" (click)="toggleRef()">▾ 牌型参考表 · Hand Rankings</button>
+    <div class="ref-table" [class.open]="refOpen()">
+      <div class="ref-row header"><span>牌型</span><span>条件</span><span>倍数</span></div>
+      <div class="ref-row special-row">
+        <span class="ref-name">五公</span><span>5张全是花牌 (J/Q/K，或含10)</span>
+        <span><span class="tag tag-gold">×7</span></span>
+      </div>
+      <div class="ref-row special-row">
+        <span class="ref-name">牛通库</span><span>剩余2张: 黑桃A + 花牌</span>
+        <span><span class="tag tag-gold">×5</span></span>
+      </div>
+      <div class="ref-row special-row">
+        <span class="ref-name">双牛K</span><span>剩余2张成对 (K+K)</span>
+        <span><span class="tag tag-purple">×3</span></span>
+      </div>
+      <div class="ref-row">
+        <span class="ref-name">双牛...</span><span>剩余2张成对，按点数排</span>
+        <span><span class="tag tag-purple">×3</span></span>
+      </div>
+      <div class="ref-row">
+        <span class="ref-name">牛牛</span><span>剩余2张之和末位为0</span>
+        <span><span class="tag tag-red">×1</span></span>
+      </div>
+      <div class="ref-row">
+        <span class="ref-name">牛九~牛一</span><span>剩余2张之和末位</span>
+        <span><span class="tag tag-dim">×1</span></span>
+      </div>
+      <div class="ref-row">
+        <span class="ref-name">无牛</span><span>无法凑成10的倍数（含三条）</span>
+        <span><span class="tag tag-dim">×1</span></span>
+      </div>
+      <div class="ref-row" style="grid-template-columns:1fr; padding:8px 14px;">
+        <span style="color:rgba(255,255,255,0.55);font-size:0.62rem;">💡 3和6互换规则：3可算作6，6可算作3，以求最优结果</span>
+      </div>
+      <div class="ref-row" style="grid-template-columns:1fr; padding:8px 14px 10px;">
+        <span style="color:rgba(255,255,255,0.55);font-size:0.62rem;">💡 三条（如7-7-7）也视为有效护照，剩余两张正常计分</span>
+      </div>
+    </div>
+  </div>
+</div>

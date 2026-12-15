@@ -1,0 +1,57 @@
+<nav><a routerLink="/" class="back-link">← DASHBOARD</a></nav>
+
+<div class="container">
+  <div class="header-tools">
+    <span>Players</span>
+    <input
+      type="number"
+      class="p-count"
+      [ngModel]="count()"
+      (ngModelChange)="onCountChange($event)"
+      min="1"
+    />
+  </div>
+
+  <div class="player-grid">
+    @for (p of players(); track $index) {
+      <div class="player-card">
+        <div class="card-header" (dblclick)="rename($index)">{{ p.name }}</div>
+        <div class="card-body">
+          <div class="controls">
+            <button
+              class="btn-select pos"
+              [class.active]="p.mode === 1"
+              (click)="setMode($index, 1)"
+            >
+              +
+            </button>
+            <button
+              class="btn-select neg"
+              [class.active]="p.mode === -1"
+              (click)="setMode($index, -1)"
+            >
+              -
+            </button>
+          </div>
+          <input
+            type="number"
+            class="input-box"
+            [ngModel]="p.input"
+            (ngModelChange)="updateInput($index, $event)"
+            (focus)="selectAll($event)"
+          />
+          <div class="status-actions">
+            <span class="cross" (click)="clearInput($index)">✘</span>
+            <span class="tick" (click)="commitValue($index)">✔</span>
+          </div>
+        </div>
+        <div class="card-footer">{{ p.total }}</div>
+      </div>
+    }
+  </div>
+
+  <div class="footer-tools">
+    <button class="btn-ui" (click)="resetEverything()">Reset</button>
+    <button class="btn-ui" (click)="saveData()">Save</button>
+  </div>
+</div>

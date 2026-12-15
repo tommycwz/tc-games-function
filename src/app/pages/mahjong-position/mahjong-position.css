@@ -1,0 +1,215 @@
+:host {
+  --bg: #0f3d2e;
+  --tile: #f5f0e1;
+  --ink: #1a1a1a;
+  --gold: #c9a227;
+  --red: #b23a2f;
+
+  box-sizing: border-box;
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  background: var(--bg);
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: var(--ink);
+  padding: 20px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+h1 {
+  color: var(--tile);
+  letter-spacing: 6px;
+  margin: 0;
+  font-size: clamp(2rem, 8vw, 48px);
+}
+
+#roundWind {
+  background: var(--tile);
+  border-radius: 18px;
+  padding: 24px 60px;
+  font-size: clamp(2.2rem, 10vw, 60px);
+  font-weight: bold;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+}
+#roundWind span {
+  color: var(--red);
+}
+
+.table {
+  position: relative;
+  width: 520px;
+  height: 520px;
+  max-width: 90vw;
+  max-height: 90vw;
+}
+
+.seat {
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  max-width: 28vw;
+  max-height: 28vw;
+  background: var(--tile);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+  font-weight: bold;
+}
+
+.seat .wind {
+  font-size: clamp(1.6rem, 8vw, 44px);
+}
+
+.seat .name {
+  font-size: clamp(0.8rem, 3.2vw, 20px);
+  margin-top: 8px;
+  max-width: 120px;
+  text-align: center;
+  outline: none;
+  border-bottom: 2px dashed transparent;
+  padding: 2px 4px;
+  cursor: text;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.seat .name:hover,
+.seat .name:focus {
+  border-bottom: 2px dashed var(--gold);
+}
+
+.seat.top {
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.seat.bottom {
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.seat.left {
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.seat.right {
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.seat.dealer {
+  outline: 3px solid var(--gold);
+  background: #fff8e1;
+}
+.seat.dealer::after {
+  content: '莊';
+  position: absolute;
+  top: -16px;
+  right: -16px;
+  background: var(--gold);
+  color: #fff;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+}
+
+button,
+select {
+  padding: 16px 40px;
+  font-size: 22px;
+  border: none;
+  border-radius: 10px;
+  background: var(--red);
+  color: #fff;
+  cursor: pointer;
+  font-family: inherit;
+}
+button:hover {
+  opacity: 0.85;
+}
+
+.starter-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--tile);
+  padding: 10px 16px;
+  border-radius: 10px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+.starter-box label {
+  font-size: 16px;
+  font-weight: bold;
+  color: var(--ink);
+}
+.starter-box select {
+  padding: 8px 16px;
+  font-size: 16px;
+  background: #fff;
+  color: var(--ink);
+  border: 2px solid var(--gold);
+}
+.starter-box button {
+  padding: 8px 20px;
+  font-size: 16px;
+}
+
+#showRules {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  padding: 10px 22px;
+  font-size: 16px;
+  background: var(--tile);
+  color: var(--ink);
+  border: 2px solid var(--gold);
+  text-decoration: none;
+  border-radius: 10px;
+}
+#showRules:hover {
+  opacity: 0.85;
+}
+
+.back-link {
+  position: fixed;
+  top: 24px;
+  left: 24px;
+  color: var(--tile);
+  text-decoration: none;
+  font-weight: bold;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 10px 18px;
+  border-radius: 10px;
+}
+
+@media (max-width: 480px) {
+  #showRules,
+  .back-link {
+    position: static;
+    margin-top: 8px;
+  }
+}
